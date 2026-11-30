@@ -21,6 +21,8 @@ header p{margin:4px 0 12px;font-size:13px;opacity:.9}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 12px 4px;scrollbar-width:none}
 .tab{white-space:nowrap;padding:8px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-size:14px;cursor:pointer;color:var(--ink)}
 .tab.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 2px;padding:9px 14px;border-radius:12px;background:var(--sc);color:#fff;font-size:18px;font-weight:700}.sec em{font-style:normal;font-size:12px;font-weight:400;opacity:.9}
+.feat{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#1f6fb0,#3f9bd6);color:#fff;border-radius:16px;padding:16px 14px;cursor:pointer;margin-bottom:4px}.feat .fi{font-size:30px;width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}.feat .ft{flex:1}.feat b{display:block;font-size:19px}.feat span{display:block;font-size:13px;opacity:.95;margin-top:2px;direction:ltr;text-align:right}.feat small{display:block;font-size:12px;opacity:.85;margin-top:4px}.feat .fa{font-size:24px}
 .list{padding:8px 12px 24px;display:grid;gap:8px}
 .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
 .item{border-right:6px solid var(--cc,#1f7fb8)}
@@ -320,16 +322,171 @@ add(K.micro,'% تثبيط / Inhibition','% inhibition','% = (1 - Sample OD / Con
 // extra conversions
 [['CRP','mg/dL','mg/L',10],['Fibrinogen','mg/dL','g/L',0.01],['Folate','ng/mL','nmol/L',2.266],['Prolactin','ng/mL','mIU/L',21.2],['Estradiol','pg/mL','pmol/L',3.671],['Progesterone','ng/mL','nmol/L',3.18],['PTH','pg/mL','pmol/L',0.106],['Sodium','mg/dL','mmol/L',0.435],['Chloride','mg/dL','mmol/L',0.282],['Total T4','µg/dL','nmol/L',12.87],['Total T3','ng/dL','nmol/L',0.01536],['Lead','µg/dL','µmol/L',0.0483],['Zinc','µg/dL','µmol/L',0.153],['Copper','µg/dL','µmol/L',0.157],['Digoxin','ng/mL','nmol/L',1.281]].forEach(x=>CONV.push(x));
 
+// ===== v3 additions =====
+CATS.push('غازات الدم والحموضة','أدوية وجرعات','أدوات المعمل');
+const K3={gas:15,drug:16,tool:17};
+const TBWF=[['0.6','رجل بالغ (0.6)'],['0.5','امرأة بالغة (0.5)'],['0.5','رجل مسن (0.5)'],['0.45','امرأة مسنة (0.45)'],['0.6','طفل (0.6)']].map((o,i)=>[i,o[1],o[0]]);
+const tbw=(w,i)=>w*parseFloat(TBWF[i][2]);
+const listN=s=>(s||'').split(/[\s,؛;]+/).map(parseFloat).filter(isFinite);
+// ---- Hematology / blood bank
+add(0,'حجم الدم الكلي (Nadler)','Blood volume','رجل: BV = 0.3669×H³ + 0.03219×W + 0.6041\nامرأة: BV = 0.3561×H³ + 0.03308×W + 0.1833\n(H بالمتر، W بالكجم، BV باللتر)\nالمرجع: Nadler 1962, Surgery 51:224',
+[SEX,{id:'h',label:'الطول',u:'cm'},{id:'w',label:'الوزن',u:'kg'}],
+v=>{const H=v.h/100;const b=v.sex==='m'?0.3669*H*H*H+0.03219*v.w+0.6041:0.3561*H*H*H+0.03308*v.w+0.1833;return [{l:'حجم الدم',v:f(b,2),u:'L'},{l:'بالمل',v:f(b*1000,0),u:'mL'}]});
+add(0,'Kleihauer-Betke ونزف الجنين للأم','KB / RhIG dose','حجم دم الجنين (mL) = % خلايا الجنين × 50\nعدد جرعات RhIG (300 mcg) = الحجم / 30، يقرب لأقرب عدد صحيح ثم يضاف 1\n(يفترض حجم دم الأم 5000 mL)\nالمرجع: StatPearls NBK430876 (Rh immune globulin) و ACOG PB 181',
+[{id:'p',label:'% خلايا الجنين في KB',u:'%'}],
+v=>{const vol=v.p*50;const r=vol/30;const vials=Math.floor(r+0.5)+1;return [{l:'حجم نزف دم الجنين',v:f(vol,1),u:'mL'},{l:'الحجم / 30',v:f(r,2),u:''},{l:'جرعات RhIG',v:vials,u:'جرعة 300 mcg',n:'مرجع المعمل أو البنك يحدد القرار النهائي'}]});
+add(0,'الحد الأعلى الطبيعي للـ ESR حسب العمر','ESR by age','رجل: (العمر) / 2\nامرأة: (العمر + 10) / 2\nالمرجع: Miller A, et al. BMJ 1983;286:266',
+[SEX,{id:'a',label:'العمر',u:'سنة'}],v=>[{l:'الحد الأعلى المتوقع (Westergren)',v:f(v.sex==='m'?v.a/2:(v.a+10)/2,0),u:'mm/hr'}]);
+add(0,'قاعدة الثلاثة ومراجعة التحليل','Rule of three','Hct تقريبا = Hb × 3 (±3)\nHb تقريبا = RBC × 3 (±0.5)\nHct المحسوب = MCV × RBC / 10\nالمرجع: قاعدة مراجعة CBC الشائعة (Rule of Three)',
+[{id:'hb',label:'Hb',u:'g/dL'},{id:'hct',label:'Hct',u:'%'},{id:'rbc',label:'RBC',u:'×10⁶/µL'},{id:'mcv',label:'MCV',u:'fL',opt:1}],
+v=>{const o=[{l:'Hb × 3',v:f(v.hb*3,1),u:'%',n:Math.abs(v.hct-v.hb*3)<=3?'Hct ضمن ±3 من Hb×3':'الفرق أكبر من 3: راجع العينة أو أعد التحليل'},{l:'RBC × 3',v:f(v.rbc*3,2),u:'g/dL',n:Math.abs(v.hb-v.rbc*3)<=0.5?'Hb ضمن ±0.5':'الفرق أكبر من 0.5: راجع (وارد في الأنيميا الميكروسيتية أو الماكروسيتية)'}];
+if(isFinite(v.mcv))o.push({l:'Hct المحسوب',v:f(v.mcv*v.rbc/10,1),u:'%'});return o});
+add(8,'نسبة التصحيح في اختبار الخلط','Mixing % correction','% correction = (Patient - Mix) / (Patient - Normal) × 100\nالمرجع: الطريقة الشائعة لحساب نسبة التصحيح',
+[{id:'p',label:'زمن المريض',u:'sec'},{id:'m',label:'زمن الخليط 1:1',u:'sec'},{id:'n',label:'زمن البلازما الطبيعية',u:'sec'}],
+v=>[{l:'% التصحيح',v:f((v.p-v.m)/(v.p-v.n)*100,1),u:'%',n:'التفسير حسب حد القطع في مرجع المعمل (تصحيح كبير يرجح نقص عامل)'}]);
+// ---- Renal
+add(1,'eGFR بمعادلة MDRD (IDMS)','MDRD','eGFR = 175 × Scr^-1.154 × Age^-0.203 × (0.742 للمرأة)\n(بدون معامل العرق)\nالمرجع: Levey 2006 (Ann Intern Med 145:247) و NKDEP',
+[SEX,{id:'a',label:'العمر',u:'سنة'},{id:'c',label:'Creatinine',u:'mg/dL'}],
+v=>[{l:'eGFR',v:f(175*Math.pow(v.c,-1.154)*Math.pow(v.a,-0.203)*(v.sex==='f'?0.742:1),0),u:'mL/min/1.73m²'}]);
+add(1,'eGFR بالسيستاتين CKD-EPI 2012','CKD-EPI Cys C','eGFR = 133 × min(Scys/0.8,1)^-0.499 × max(Scys/0.8,1)^-1.328 × 0.996^Age × (0.932 للمرأة)\nالمرجع: Inker 2012, NEJM 367:20 (NKF)',
+[SEX,{id:'a',label:'العمر',u:'سنة'},{id:'c',label:'Cystatin C',u:'mg/L'}],
+v=>{const q=v.c/0.8;return [{l:'eGFRcys',v:f(133*Math.pow(Math.min(q,1),-0.499)*Math.pow(Math.max(q,1),-1.328)*Math.pow(0.996,v.a)*(v.sex==='f'?0.932:1),0),u:'mL/min/1.73m²'}]});
+add(1,'كفاءة الغسيل Kt/V و URR','Kt/V URR','R = BUN بعد / BUN قبل\nURR = (1 - R) × 100\nspKt/V = -ln(R - 0.008 × t) + (4 - 3.5 × R) × UF / W\nالمرجع: Daugirdas, JASN 1993;4:1205 و KDOQI 2015',
+[{id:'pre',label:'BUN قبل الغسيل',u:'mg/dL'},{id:'post',label:'BUN بعد الغسيل',u:'mg/dL'},{id:'t',label:'مدة الجلسة',u:'ساعة'},{id:'uf',label:'السائل المسحوب UF',u:'L'},{id:'w',label:'الوزن بعد الجلسة',u:'kg'}],
+v=>{const R=v.post/v.pre;return [{l:'URR',v:f((1-R)*100,1),u:'%'},{l:'spKt/V',v:f(-Math.log(R-0.008*v.t)+(4-3.5*R)*v.uf/v.w,2),u:'',n:'KDOQI 2015: الهدف 1.4 لكل جلسة، والحد الأدنى 1.2 (3 جلسات أسبوعيا)'}]});
+add(11,'الإفراز الجزئي العام FE','Fractional excretion','FE% = (U_x × P_cr) / (P_x × U_cr) × 100\nيصلح لـ Na, K, Phos, Ca, Mg, حمض اليوريك...\nالمرجع: المعادلة العامة للإفراز الجزئي (Nephrology)',
+[{id:'ux',label:'المادة في البول',u:''},{id:'px',label:'المادة في المصل',u:''},{id:'uc',label:'Creatinine البول',u:''},{id:'pc',label:'Creatinine المصل',u:''}],
+v=>[{l:'FE',v:f(v.ux*v.pc/(v.px*v.uc)*100,2),u:'%',n:'لازم نفس الوحدة للمادة في البول والمصل، ونفس الوحدة للكرياتينين'}]);
+// ---- Chemistry
+add(2,'ناتج الكالسيوم × الفوسفور','Ca × P product','Ca × P (mg²/dL²) = Ca (mg/dL) × Phos (mg/dL)\nالمرجع: مؤشر شائع في متابعة CKD-MBD',
+[{id:'ca',label:'Calcium',u:'mg/dL'},{id:'p',label:'Phosphorus',u:'mg/dL'}],v=>[{l:'Ca × P',v:f(v.ca*v.p,1),u:'mg²/dL²'}]);
+add(2,'عجز الماء الحر','Free water deficit','Deficit (L) = TBW × (Na / 140 - 1)\nTBW = الوزن × 0.6 (رجل) أو 0.5 (امرأة) أو 0.5 / 0.45 (مسنين)\nالمرجع: Adrogue & Madias, NEJM 2000;342:1493',
+[{id:'g',label:'الفئة',type:'sel',opts:TBWF.map(o=>[o[0],o[1]])},{id:'w',label:'الوزن',u:'kg'},{id:'na',label:'Na',u:'mmol/L'}],
+v=>{const T=tbw(v.w,+v.g);return [{l:'TBW',v:f(T,1),u:'L'},{l:'عجز الماء',v:f(T*(v.na/140-1),2),u:'L',n:'يستخدم لارتفاع الصوديوم فقط. التصحيح يكون تدريجيا حسب البروتوكول الطبي'}]});
+add(2,'معادلة Adrogue-Madias لتغير الصوديوم','Na change per L','التغير في Na لكل لتر = (Na المحلول + K المحلول - Na المصل) / (TBW + 1)\nالمرجع: Adrogue & Madias, NEJM 2000;342:1581',
+[{id:'g',label:'الفئة',type:'sel',opts:TBWF.map(o=>[o[0],o[1]])},{id:'w',label:'الوزن',u:'kg'},{id:'s',label:'Na المصل',u:'mmol/L'},{id:'i',label:'Na + K في المحلول',u:'mmol/L',def:'154'}],
+v=>{const T=tbw(v.w,+v.g);const d=(v.i-v.s)/(T+1);return [{l:'التغير لكل لتر',v:f(d,2),u:'mmol/L',n:'تقدير فقط. يتابع Na بالقياس الفعلي أثناء العلاج'}]});
+add(3,'مؤشر TyG','TyG index','TyG = ln [ TG (mg/dL) × Glucose (mg/dL) / 2 ]\nالمرجع: Simental-Mendia 2008, Metab Syndr Relat Disord 6:299',
+[{id:'tg',label:'Triglycerides',u:'mg/dL'},{id:'g',label:'Fasting glucose',u:'mg/dL'}],v=>[{l:'TyG',v:f(Math.log(v.tg*v.g/2),2),u:''}]);
+add(2,'CK-MB Relative Index','CK-MB index','Index = CK-MB (ng/mL) × 100 / Total CK (U/L)\nالمرجع: Relative Index القياسي، وتختلف القطع حسب الجهاز',
+[{id:'mb',label:'CK-MB (كتلة)',u:'ng/mL'},{id:'ck',label:'Total CK',u:'U/L'}],v=>{const x=v.mb*100/v.ck;return [{l:'Relative Index',v:f(x,2),u:'',n:'القطع الشائع 2.5 إلى 3 (حسب مرجع المعمل)'}]});
+// ---- Liver
+add(K.liver,'MELD-Na','MELD-Na','MELD(i) = 0.957 ln(Cr) + 0.378 ln(Bil) + 1.120 ln(INR) + 0.643  ثم × 10\nأي قيمة أقل من 1 تعامل كـ 1، و Cr الأعلى 4.0، و Na بين 125 و 137\nلو MELD أكبر من 11: MELD-Na = MELD + 1.32 × (137 - Na) - 0.033 × MELD × (137 - Na)\nالمرجع: OPTN/UNOS Policy 9 (2016) و Kim 2008 NEJM 359:1018',
+[{id:'cr',label:'Creatinine',u:'mg/dL'},{id:'b',label:'Bilirubin',u:'mg/dL'},{id:'i',label:'INR',u:''},{id:'na',label:'Na',u:'mmol/L'}],
+v=>{const cr=Math.min(Math.max(v.cr,1),4),b=Math.max(v.b,1),i=Math.max(v.i,1),na=Math.min(Math.max(v.na,125),137);
+const m=Math.round((0.957*Math.log(cr)+0.378*Math.log(b)+1.12*Math.log(i)+0.643)*10);let mn=m;if(m>11)mn=m+1.32*(137-na)-0.033*m*(137-na);mn=Math.min(40,Math.round(mn));
+return [{l:'MELD',v:Math.min(40,m),u:''},{l:'MELD-Na',v:mn,u:'',n:'لو المريض على غسيل كلوي (جلستين أو أكثر في الأسبوع) تستخدم Cr = 4.0'}]});
+add(K.liver,'Child-Pugh','Child-Pugh','Bilirubin: أقل من 2 (1) ، 2-3 (2) ، أكثر من 3 (3)\nAlbumin: أكثر من 3.5 (1) ، 2.8-3.5 (2) ، أقل من 2.8 (3)\nINR: أقل من 1.7 (1) ، 1.7-2.3 (2) ، أكثر من 2.3 (3)\nAscites: لا (1) ، خفيف (2) ، متوسط أو شديد (3)\nEncephalopathy: لا (1) ، درجة 1-2 (2) ، درجة 3-4 (3)\nClass A = 5-6 ، B = 7-9 ، C = 10-15\nالمرجع: Pugh 1973, Br J Surg 60:646',
+[{id:'b',label:'Bilirubin',u:'mg/dL'},{id:'a',label:'Albumin',u:'g/dL'},{id:'i',label:'INR',u:''},
+{id:'as',label:'Ascites',type:'sel',opts:[['1','لا يوجد'],['2','خفيف'],['3','متوسط أو شديد']]},{id:'en',label:'Encephalopathy',type:'sel',opts:[['1','لا يوجد'],['2','درجة 1-2'],['3','درجة 3-4']]}],
+v=>{const p=(v.b<2?1:v.b<=3?2:3)+(v.a>3.5?1:v.a>=2.8?2:3)+(v.i<1.7?1:v.i<=2.3?2:3)+(+v.as)+(+v.en);return [{l:'مجموع النقاط',v:p,u:''},{l:'Class',v:p<=6?'A':p<=9?'B':'C',u:''}]});
+add(K.liver,'ALBI score','ALBI','ALBI = 0.66 × log10(Bilirubin µmol/L) - 0.085 × Albumin (g/L)\nGrade 1 ≤ -2.60 ، Grade 2 أكبر من -2.60 وحتى -1.39 ، Grade 3 أكبر من -1.39\nالمرجع: Johnson 2015, J Clin Oncol 33:550',
+[{id:'b',label:'Bilirubin',u:'mg/dL'},{id:'a',label:'Albumin',u:'g/dL'}],
+v=>{const s=0.66*Math.log10(v.b*17.1)-0.085*v.a*10;return [{l:'ALBI',v:f(s,2),u:'',n:s<=-2.6?'Grade 1':s<=-1.39?'Grade 2':'Grade 3'}]});
+add(K.liver,'Maddrey Discriminant Function','Maddrey DF','DF = 4.6 × (PT المريض - PT الكنترول) + Bilirubin (mg/dL)\nالمرجع: Maddrey 1978, Gastroenterology 75:193',
+[{id:'pt',label:'PT المريض',u:'sec'},{id:'c',label:'PT الكنترول',u:'sec'},{id:'b',label:'Bilirubin',u:'mg/dL'}],
+v=>{const d=4.6*(v.pt-v.c)+v.b;return [{l:'DF',v:f(d,1),u:'',n:d>=32?'32 أو أكثر: يشير لالتهاب كبدي كحولي شديد':'أقل من 32'}]});
+add(K.liver,'NAFLD Fibrosis Score','NFS','NFS = -1.675 + 0.037×Age + 0.094×BMI + 1.13×(IFG أو سكر: 1 وإلا 0) + 0.99×AST/ALT - 0.013×Platelets (×10⁹/L) - 0.66×Albumin (g/dL)\nالمرجع: Angulo 2007, Hepatology 45:846',
+[{id:'a',label:'العمر',u:'سنة'},{id:'w',label:'الوزن',u:'kg'},{id:'h',label:'الطول',u:'cm'},{id:'d',label:'سكر أو IFG',type:'sel',opts:[['0','لا'],['1','نعم']]},{id:'ast',label:'AST',u:'U/L'},{id:'alt',label:'ALT',u:'U/L'},{id:'p',label:'Platelets',u:'×10³/µL'},{id:'al',label:'Albumin',u:'g/dL'}],
+v=>{const bmi=v.w/Math.pow(v.h/100,2);const s=-1.675+0.037*v.a+0.094*bmi+1.13*(+v.d)+0.99*v.ast/v.alt-0.013*v.p-0.66*v.al;return [{l:'BMI',v:f(bmi,1),u:''},{l:'NFS',v:f(s,2),u:'',n:s<-1.455?'أقل من -1.455: احتمال تليف متقدم منخفض':s>0.676?'أكبر من 0.676: احتمال تليف متقدم مرتفع':'بين -1.455 و 0.676: غير حاسم'}]});
+// ---- Hormones / immunology
+add(K.horm,'Free Thyroxine Index','FTI','FTI = Total T4 (µg/dL) × T3 uptake (%) / 100\n(تختلف الطريقة حسب كيت T3 uptake، راجع نشرة الكيت)\nالمرجع: Tietz Textbook of Clinical Chemistry',
+[{id:'t4',label:'Total T4',u:'µg/dL'},{id:'u',label:'T3 uptake',u:'%'}],v=>[{l:'FTI',v:f(v.t4*v.u/100,2),u:''}]);
+add(K.horm,'ROMA (خطر ورم المبيض)','ROMA','قبل انقطاع الطمث: PI = -12.0 + 2.38 ln(HE4) + 0.0626 ln(CA125)\nبعد انقطاع الطمث: PI = -8.09 + 1.04 ln(HE4) + 0.732 ln(CA125)\nROMA % = e^PI / (1 + e^PI) × 100\nالمرجع: Moore 2011, Obstet Gynecol 118:280',
+[{id:'m',label:'الحالة',type:'sel',opts:[['pre','قبل انقطاع الطمث'],['post','بعد انقطاع الطمث']]},{id:'he4',label:'HE4',u:'pmol/L'},{id:'ca',label:'CA125',u:'U/mL'}],
+v=>{const pi=v.m==='pre'?-12+2.38*Math.log(v.he4)+0.0626*Math.log(v.ca):-8.09+1.04*Math.log(v.he4)+0.732*Math.log(v.ca);return [{l:'PI',v:f(pi,3),u:''},{l:'ROMA',v:f(Math.exp(pi)/(1+Math.exp(pi))*100,1),u:'%',n:'حدود القطع تختلف حسب الجهاز (Roche وAbbott)، راجع نشرة الكيت'}]});
+add(K.horm,'MoM (مضاعف الوسيط)','MoM','MoM = قيمة المريضة / الوسيط (median) للعمر الحملي\nالمرجع: التعريف القياسي لـ MoM في فحوصات الحمل',
+[{id:'x',label:'قيمة المريضة',u:''},{id:'m',label:'الوسيط للعمر الحملي',u:''}],v=>[{l:'MoM',v:f(v.x/v.m,2),u:''}]);
+add(K.micro,'نسبة السلاسل الخفيفة الحرة κ/λ','FLC ratio','Ratio = Free kappa / Free lambda\nالمرجع: Katzmann 2002, Clin Chem 48:1437',
+[{id:'k',label:'Free κ',u:'mg/L'},{id:'l',label:'Free λ',u:'mg/L'}],v=>[{l:'κ/λ',v:f(v.k/v.l,2),u:'',n:'المدى المرجعي الأصلي 0.26 إلى 1.65. وفي القصور الكلوي 0.37 إلى 3.1 (Hutchison 2008)'}]);
+add(K.micro,'M-spike من الفصل الكهربي','M-spike','M-spike (g/dL) = Total protein (g/dL) × نسبة قمة M من SPEP (%) / 100',
+[{id:'tp',label:'Total protein',u:'g/dL'},{id:'p',label:'نسبة القمة M',u:'%'}],v=>[{l:'M-spike',v:f(v.tp*v.p/100,2),u:'g/dL'}]);
+add(K.micro,'Titer: المتوسط الهندسي GMT','GMT','GMT = e^( متوسط ln(titer) )\nاكتب مقلوب التخفيف (مثل 20 40 80)\nالمرجع: التعريف الإحصائي القياسي للمتوسط الهندسي',
+[{id:'l',label:'التيترات',type:'text'}],v=>{const a=listN(v.l).filter(x=>x>0);if(a.length<1)return [{l:'ادخل قيمة واحدة على الأقل',v:'-',u:''}];return [{l:'عدد',v:a.length,u:''},{l:'GMT',v:f(Math.exp(a.reduce((s,x)=>s+Math.log(x),0)/a.length),1),u:''}]});
+add(K.micro,'Log reduction والنسبة المئوية','Log reduction','Log reduction = log10(Initial) - log10(Final)\n% reduction = (1 - Final/Initial) × 100',
+[{id:'a',label:'القيمة الابتدائية',u:'copies أو CFU'},{id:'b',label:'القيمة النهائية',u:'copies أو CFU'}],
+v=>[{l:'Log10 ابتدائي',v:f(Math.log10(v.a),2),u:''},{l:'Log10 نهائي',v:f(Math.log10(v.b),2),u:''},{l:'Log reduction',v:f(Math.log10(v.a)-Math.log10(v.b),2),u:''},{l:'% reduction',v:f((1-v.b/v.a)*100,2),u:'%'},{l:'Fold change',v:f(v.b/v.a,3),u:'×'}]);
+add(9,'Qalb و IgG index (CSF)','CSF Qalb / IgG index','Qalb = CSF Alb / Serum Alb (×10⁻³)\nIgG index = (CSF IgG / Serum IgG) / (CSF Alb / Serum Alb)\nالحد الأعلى لـ Qalb للبالغين = 4 + العمر/15 (×10⁻³)\nالمرجع: Reiber (Mult Scler 1998) و Tourtellotte (1970)',
+[{id:'ca',label:'CSF Albumin',u:'mg/dL'},{id:'sa',label:'Serum Albumin',u:'g/dL'},{id:'ci',label:'CSF IgG',u:'mg/dL'},{id:'si',label:'Serum IgG',u:'g/dL'},{id:'ag',label:'العمر',u:'سنة',opt:1}],
+v=>{const q=v.ca/(v.sa*1000)*1000;const o=[{l:'Qalb',v:f(q,2),u:'×10⁻³',n:isFinite(v.ag)?'الحد الأعلى للعمر: '+f(4+v.ag/15,1):''}];const ix=(v.ci/(v.si*1000))/(v.ca/(v.sa*1000));o.push({l:'IgG index',v:f(ix,2),u:'',n:'الطبيعي أقل من 0.7 تقريبا'});return o});
+// ---- Blood gas / acid-base
+add(K3.gas,'Henderson-Hasselbalch','pH from HCO3 / pCO2','pH = 6.1 + log10( HCO3 / (0.03 × pCO2) )\n[H+] (nmol/L) = 24 × pCO2 / HCO3\nالمرجع: Henderson-Hasselbalch (Tietz)',
+[{id:'h',label:'HCO3',u:'mmol/L'},{id:'p',label:'pCO2',u:'mmHg'}],v=>[{l:'pH',v:f(6.1+Math.log10(v.h/(0.03*v.p)),2),u:''},{l:'[H+]',v:f(24*v.p/v.h,0),u:'nmol/L'}]);
+add(K3.gas,'فرق الأكسجين A-a و P/F','A-a gradient','PAO2 = FiO2 × (Patm - 47) - PaCO2 / 0.8\nA-a = PAO2 - PaO2\nA-a المتوقع = العمر/4 + 4 (هواء الغرفة)\nP/F = PaO2 / FiO2\nالمرجع: West, Respiratory Physiology',
+[{id:'fi',label:'FiO2',u:'%',def:'21'},{id:'pb',label:'Patm',u:'mmHg',def:'760'},{id:'pc',label:'PaCO2',u:'mmHg'},{id:'po',label:'PaO2',u:'mmHg'},{id:'ag',label:'العمر',u:'سنة',opt:1}],
+v=>{const fi=v.fi/100;const A=fi*(v.pb-47)-v.pc/0.8;const o=[{l:'PAO2',v:f(A,1),u:'mmHg'},{l:'A-a gradient',v:f(A-v.po,1),u:'mmHg',n:isFinite(v.ag)?'المتوقع تقريبا: '+f(v.ag/4+4,1)+' (عند هواء الغرفة)':''},{l:'P/F ratio',v:f(v.po/fi,0),u:''}];return o});
+add(K3.gas,'التعويض التنفسي Winter','Winter formula','pCO2 المتوقع = 1.5 × HCO3 + 8  (±2)\nللحموضة الأيضية\nالمرجع: Albert 1967, Ann Intern Med 66:312',
+[{id:'h',label:'HCO3',u:'mmol/L'}],v=>{const e=1.5*v.h+8;return [{l:'pCO2 المتوقع',v:f(e,1),u:'mmHg',n:'المدى '+f(e-2,1)+' إلى '+f(e+2,1)}]});
+add(K3.gas,'Base excess (تقريبي)','Base excess','BE = 0.93 × ( HCO3 - 24.4 + 14.8 × (pH - 7.4) )\nالمرجع: Siggaard-Andersen / Van Slyke (تقريب)',
+[{id:'h',label:'HCO3',u:'mmol/L'},{id:'ph',label:'pH',u:''}],v=>[{l:'BE',v:f(0.93*(v.h-24.4+14.8*(v.ph-7.4)),1),u:'mmol/L'}]);
+add(K3.gas,'محتوى الأكسجين في الدم','O2 content','CaO2 (mL/dL) = 1.34 × Hb × SaO2 + 0.003 × PaO2\nالمرجع: West, Respiratory Physiology',
+[{id:'hb',label:'Hb',u:'g/dL'},{id:'s',label:'SaO2',u:'%'},{id:'p',label:'PaO2',u:'mmHg'}],v=>[{l:'CaO2',v:f(1.34*v.hb*v.s/100+0.003*v.p,2),u:'mL/dL'}]);
+// ---- Drugs / dosing
+add(K3.drug,'جرعة بالوزن وحجم الجرعة','Weight-based dose','الجرعة (mg) = mg/kg × الوزن\nالحجم (mL) = الجرعة / التركيز (mg/mL)\nالمرجع: حساب الجرعات القياسي. راجع نشرة الدواء لجرعة الأمان',
+[{id:'d',label:'الجرعة',u:'mg/kg'},{id:'w',label:'الوزن',u:'kg'},{id:'c',label:'تركيز الدواء',u:'mg/mL',opt:1},{id:'n',label:'عدد الجرعات يوميا',u:'',opt:1}],
+v=>{const D=v.d*v.w;const o=[{l:'الجرعة',v:f(D,1),u:'mg'}];if(isFinite(v.c))o.push({l:'الحجم',v:f(D/v.c,2),u:'mL'});if(isFinite(v.n))o.push({l:'الإجمالي يوميا',v:f(D*v.n,1),u:'mg'});return o});
+add(K3.drug,'معدل السريان والقطرات','Infusion rate','mL/hr = الحجم / الزمن (ساعة)\nقطرة/دقيقة = الحجم × عدد القطرات لكل mL / (الزمن بالدقائق)\nالمرجع: حساب التسريب الوريدي القياسي',
+[{id:'v',label:'الحجم',u:'mL'},{id:'t',label:'الزمن',u:'ساعة'},{id:'df',label:'القطرات لكل mL',u:'gtt/mL',def:'20'}],
+v=>[{l:'معدل السريان',v:f(v.v/v.t,1),u:'mL/hr'},{l:'القطرات',v:f(v.v*v.df/(v.t*60),1),u:'قطرة/دقيقة'}]);
+add(K3.drug,'الوزن المثالي والمعدل','IBW / Adjusted BW','IBW (رجل) = 50 + 2.3 × (الطول بالبوصة - 60)\nIBW (امرأة) = 45.5 + 2.3 × (الطول بالبوصة - 60)\nAdjBW = IBW + 0.4 × (الوزن الفعلي - IBW)\nالمرجع: Devine 1974, Drug Intell Clin Pharm 8:650',
+[SEX,{id:'h',label:'الطول',u:'cm'},{id:'w',label:'الوزن الفعلي',u:'kg'}],
+v=>{const i=(v.sex==='m'?50:45.5)+2.3*(v.h/2.54-60);return [{l:'IBW',v:f(i,1),u:'kg'},{l:'AdjBW',v:f(i+0.4*(v.w-i),1),u:'kg'}]});
+add(K3.drug,'mg إلى mmol و mEq','mg → mmol → mEq','mmol = mg / MW\nmEq = mmol × التكافؤ\nmg لكل mEq = MW / التكافؤ',
+[{id:'mg',label:'الكمية',u:'mg'},{id:'mw',label:'الوزن الجزيئي MW',u:'g/mol'},{id:'z',label:'التكافؤ',u:'',def:'1'}],
+v=>[{l:'mmol',v:f(v.mg/v.mw,3),u:'mmol'},{l:'mEq',v:f(v.mg/v.mw*v.z,3),u:'mEq'},{l:'mg لكل mEq',v:f(v.mw/v.z,2),u:'mg'}]);
+// ---- Lab tools
+add(K3.tool,'نشاط الإنزيم من ΔA/min','Enzyme activity','U/L = (ΔA/min × V_total × 1000) / (ε × V_sample × light path)\nNADH عند 340 nm: ε = 6.22\nالمرجع: IFCC reference procedures (Tietz)',
+[{id:'da',label:'ΔA / min',u:''},{id:'vt',label:'الحجم الكلي',u:'mL'},{id:'vs',label:'حجم العينة',u:'mL'},{id:'e',label:'ε',u:'L/mmol/cm',def:'6.22'},{id:'d',label:'مسار الضوء',u:'cm',def:'1'}],
+v=>[{l:'النشاط',v:f(v.da*v.vt*1000/(v.e*v.vs*v.d),1),u:'U/L'}]);
+add(K3.tool,'تركيز من المحلول القياسي','Standard calc','Conc = (A_sample - A_blank) / (A_std - A_blank) × C_std',
+[{id:'a',label:'A العينة',u:''},{id:'s',label:'A القياسي',u:''},{id:'c',label:'تركيز القياسي',u:''},{id:'b',label:'A البلانك',u:'',opt:1,def:'0'}],
+v=>{const b=isFinite(v.b)?v.b:0;return [{l:'التركيز',v:f((v.a-b)/(v.s-b)*v.c,2),u:''}]});
+add(K3.tool,'منحنى معايرة (انحدار خطي)','Linear regression','y = a + b·x\nb = Σ(x-x̄)(y-ȳ) / Σ(x-x̄)²\nr² معامل التحديد، ثم x = (y - a) / b للمجهول',
+[{id:'x',label:'التركيزات x (مفصولة بمسافة)',type:'text'},{id:'y',label:'القراءات y (نفس العدد)',type:'text'},{id:'u',label:'قراءة المجهول y',u:'',opt:1}],
+v=>{const x=listN(v.x),y=listN(v.y);if(x.length<2||x.length!==y.length)return [{l:'عدد x و y لازم يتساوى (2 أو أكثر)',v:'-',u:''}];const n=x.length,mx=x.reduce((s,a)=>s+a,0)/n,my=y.reduce((s,a)=>s+a,0)/n;let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2;syy+=(y[i]-my)**2}const b=sxy/sxx,a=my-b*mx;const o=[{l:'الميل b',v:f(b,4),u:''},{l:'التقاطع a',v:f(a,4),u:''},{l:'r²',v:f(sxy*sxy/(sxx*syy),4),u:''}];const u=parseFloat(v.u);if(isFinite(u))o.push({l:'x للمجهول',v:f((u-a)/b,3),u:''});return o});
+add(K3.tool,'نسبة الاسترداد Spike recovery','Recovery %','% Recovery = (Spiked - Unspiked) / Added × 100\nالمرجع: التعريف القياسي لنسبة الاسترداد',
+[{id:'s',label:'القياس بعد الإضافة',u:''},{id:'u',label:'القياس قبل الإضافة',u:''},{id:'a',label:'التركيز المضاف',u:''}],v=>[{l:'Recovery',v:f((v.s-v.u)/v.a*100,1),u:'%'}]);
+add(K3.tool,'LoB و LoD','LoB / LoD','LoB = Mean blank + 1.645 × SD blank\nLoD = LoB + 1.645 × SD (عينة منخفضة التركيز)\nالمرجع: CLSI EP17-A2',
+[{id:'m',label:'Mean البلانك',u:''},{id:'sb',label:'SD البلانك',u:''},{id:'sl',label:'SD العينة المنخفضة',u:''}],
+v=>{const lob=v.m+1.645*v.sb;return [{l:'LoB',v:f(lob,3),u:''},{l:'LoD',v:f(lob+1.645*v.sl,3),u:''}]});
+add(K3.tool,'السنتريفيوج RCF و RPM','RCF / RPM','RCF (×g) = 1.118 × 10⁻⁵ × r (cm) × RPM²\nRPM = √( RCF / (1.118 × 10⁻⁵ × r) )\nالمرجع: معادلة RCF القياسية (أدلة مصنعي السنتريفيوج)',
+[{id:'dir',label:'التحويل',type:'sel',opts:[['a','RPM إلى RCF'],['b','RCF إلى RPM']]},{id:'r',label:'نصف القطر r',u:'cm'},{id:'x',label:'القيمة (RPM أو RCF)',u:''}],
+v=>v.dir==='a'?[{l:'RCF',v:f(1.118e-5*v.r*v.x*v.x,0),u:'×g'}]:[{l:'RPM',v:f(Math.sqrt(v.x/(1.118e-5*v.r)),0),u:'rpm'}]);
+add(K3.tool,'حساسية ونوعية (جدول 2×2)','Sens / Spec / PPV / NPV','Sens = TP/(TP+FN) ، Spec = TN/(TN+FP)\nPPV = TP/(TP+FP) ، NPV = TN/(TN+FN)\nLR+ = Sens/(1-Spec) ، LR- = (1-Sens)/Spec\nالمرجع: CLSI EP12 / Altman & Bland BMJ 1994',
+[{id:'tp',label:'TP',u:''},{id:'fp',label:'FP',u:''},{id:'fn',label:'FN',u:''},{id:'tn',label:'TN',u:''}],
+v=>{const se=v.tp/(v.tp+v.fn),sp=v.tn/(v.tn+v.fp);return [{l:'Sensitivity',v:f(se*100,1),u:'%'},{l:'Specificity',v:f(sp*100,1),u:'%'},{l:'PPV',v:f(v.tp/(v.tp+v.fp)*100,1),u:'%'},{l:'NPV',v:f(v.tn/(v.tn+v.fn)*100,1),u:'%'},{l:'Accuracy',v:f((v.tp+v.tn)/(v.tp+v.fp+v.fn+v.tn)*100,1),u:'%'},{l:'LR+',v:f(se/(1-sp),2),u:''},{l:'LR-',v:f((1-se)/sp,2),u:''}]});
+add(6,'الخطأ الكلي Total Error','Total error','TE% = |Bias%| + 1.65 × CV%\nالمرجع: Westgard (Total Analytical Error)',
+[{id:'b',label:'Bias',u:'%'},{id:'c',label:'CV',u:'%'},{id:'t',label:'TEa المسموح',u:'%',opt:1}],
+v=>{const te=Math.abs(v.b)+1.65*v.c;return [{l:'TE',v:f(te,2),u:'%',n:isFinite(v.t)?(te<=v.t?'ضمن TEa المسموح':'أعلى من TEa المسموح'):''}]});
+add(6,'Reference Change Value (RCV)','RCV','RCV% = √2 × Z × √(CVa² + CVi²)\nZ = 1.96 لاتجاهين (95%)\nالمرجع: Fraser CG, Harris EK 1989 و Fraser 2001',
+[{id:'a',label:'CVa التحليلي',u:'%'},{id:'i',label:'CVi التغير الحيوي داخل الفرد',u:'%'},{id:'z',label:'Z',u:'',def:'1.96'}],
+v=>[{l:'RCV',v:f(Math.SQRT2*v.z*Math.sqrt(v.a*v.a+v.i*v.i),1),u:'%'}]);
+// ---- extra conversions
+CONV.push(['Potassium','mg/dL','mmol/L',0.2558],['Ethanol','mg/dL','mmol/L',0.2171],['Beta-hydroxybutyrate','mg/dL','mmol/L',0.0961],['Homocysteine','µg/mL','µmol/L',7.397],['Paracetamol','mg/L','µmol/L',6.616],['Phenytoin','µg/mL','µmol/L',3.964],['17-OH Progesterone','ng/dL','nmol/L',0.03026],['Aldosterone','ng/dL','pmol/L',27.7],['IGF-1','ng/mL','nmol/L',0.1307]);
+CONV.push(['Enzymes (ALT, AST, ALP, LDH...)','U/L','µkat/L',0.016667],['Troponin','ng/L','ng/mL',0.001],['pO2 / pCO2','mmHg','kPa',0.13332],['Calcium','mEq/L','mmol/L',0.5],['Magnesium','mEq/L','mmol/L',0.5],['Weight','kg','lb',2.20462],['Height','cm','inch',0.393701],['Volume','L','mL',1000],['Volume','dL','mL',100],['Mass','g','mg',1000],['Mass','mg','µg',1000],['Mass','µg','ng',1000],['Mass','ng','pg',1000]);
+
+C.forEach(c=>{if(/^(تحويل الوحدات|الحرارة|السنتريفيوج|mg إلى)/.test(c.name))c.kw='تحويل convert units وحدات'});
 C.find(c=>c.name==='تحويل الوحدات').inputs[0].opts=CONV.map((c,i)=>[i,c[0]+'  '+c[1]+' → '+c[2]]);
 C.find(c=>c.name==='INR من PT').cat=8;
 const CC=['#d64a6a','#2f6fd6','#e08a1e','#7a52c9','#1fa0c7','#3a5fc0','#c2418f','#5a6ee0','#e0582d','#2b8fd0','#8a5bd0','#d9a21b','#c0397a','#2f86c6','#5a7bd6'];
+CC.push('#c2563a','#6a5acd','#2a7fa8');
 let cat=-1,cur=null;
 const $=s=>document.querySelector(s);
 function tabs(){ $('#tabs').innerHTML=['الكل',...CATS].map((c,i)=>`<div class="tab ${i-1===cat?'on':''}" style="${i>0?'border-color:'+CC[i-1]+';':''}${i-1===cat&&i>0?'background:'+CC[i-1]+';color:#fff':''}" onclick="cat=${i-1};cur=null;render()">${c}</div>`).join('') }
 function list(){
  const q=$('#q').value.trim().toLowerCase();
- const items=C.map((c,i)=>[c,i]).filter(([c])=>(cat<0||c.cat===cat)&&(!q||(c.name+' '+c.en).toLowerCase().includes(q)));
- $('#view').innerHTML='<div class="list">'+(items.map(([c,i])=>`<div class="item" style="--cc:${CC[c.cat]}" onclick="open_(${i})"><div><b>${c.name}</b><small>${c.en}</small></div><span>‹</span></div>`).join('')||'<p style="text-align:center;color:var(--mut)">مفيش نتائج</p>')+'</div>';
+ const CV=C.findIndex(c=>c.name==='تحويل الوحدات'),home=cat<0&&!q;
+ const row=(c,i)=>`<div class="item" style="--cc:${CC[c.cat]}" onclick="open_(${i})"><div><b>${c.name}</b><small>${c.en}</small></div><span>‹</span></div>`;
+ const sec=(t,col,n,body)=>`<div class="sec" style="--sc:${col}"><span>${t}</span><em>${n}</em></div>`+body;
+ if(home){
+  let h='<div class="list">';
+  h+=sec('تحويل الوحدات',CC[5],CONV.length+' تحويل',`<div class="feat" onclick="open_(${CV})"><div class="fi">⇄</div><div class="ft"><b>تحويل الوحدات</b><span>Unit Converter · ${CONV.length} تحويل</span><small>جلوكوز، كرياتينين، هرمونات، أوزان، ضغط، إنزيمات وغيرها</small></div><div class="fa">‹</div></div>`+C.map((c,i)=>[c,i]).filter(([c,i])=>c.cat===5&&i!==CV).map(([c,i])=>row(c,i)).join(''));
+  const order=[4,0,1,2,3,8,9,10,11,12,13,14,15,16,6,17,7];
+  order.forEach(k=>{const it=C.map((c,i)=>[c,i]).filter(([c])=>c.cat===k);if(it.length)h+=sec(CATS[k],CC[k],it.length+' حاسبة',it.map(([c,i])=>row(c,i)).join(''))});
+  $('#view').innerHTML=h+'</div>';return;
+ }
+ const items=C.map((c,i)=>[c,i]).filter(([c,i])=>(cat<0||c.cat===cat)&&(!q||(c.name+' '+c.en+' '+(c.kw||'')).toLowerCase().includes(q)));
+ $('#view').innerHTML='<div class="list">'+(items.map(([c,i])=>row(c,i)).join('')||'<p style="text-align:center;color:var(--mut)">مفيش نتائج</p>')+'</div>';
 }
 function open_(i){cur=i;render()}
 function form(){
