@@ -702,7 +702,7 @@ const KBF=()=>{const i=C.findIndex(c=>c.cat===KB);return '<div class="feat kb" o
 CATS.push('كيمياء تعليمية','فيزياء تعليمية');
 CC.push('#9a4fb0','#3466c4');
 const KC=19,KP=20;
-const SA='ابتدائي وإعدادي',SB='ثانوي';
+const SA='إعدادي',SB='ثانوي';
 const ZW='للتعلم والمراجعة فقط. راجع القانون والوحدات مع كتاب المدرسة قبل الاعتماد على النتيجة.';
 const ONE='سيب خانة واحدة بس فاضية، وهي اللي هتتحسب.';
 const F=x=>{if(!isFinite(x))return '-';if(x===0)return '0';const a=Math.abs(x);if(a>=1e-3&&a<1e7)return '<bdi dir="ltr">'+parseFloat(x.toPrecision(5))+'</bdi>';const p=x.toExponential(3).split('e');return '<bdi dir="ltr">'+p[0]+'×10<sup>'+(+p[1])+'</sup></bdi>'};
@@ -717,6 +717,7 @@ const Z={NA:6.02214076e23,Fa:96485.33212,Rg:8.314462618,RL:0.082057366,h:6.62607
 // ---- الكتل الذرية (CIAAW 2024 الجدول المختصر)
 const AW={"H":1.008,"He":4.0026,"Li":6.94,"Be":9.0122,"B":10.81,"C":12.011,"N":14.007,"O":15.999,"F":18.998,"Ne":20.18,"Na":22.99,"Mg":24.305,"Al":26.982,"Si":28.085,"P":30.974,"S":32.06,"Cl":35.45,"Ar":39.95,"K":39.098,"Ca":40.078,"Sc":44.956,"Ti":47.867,"V":50.942,"Cr":51.996,"Mn":54.938,"Fe":55.845,"Co":58.933,"Ni":58.693,"Cu":63.546,"Zn":65.38,"Ga":69.723,"Ge":72.63,"As":74.922,"Se":78.971,"Br":79.904,"Kr":83.798,"Rb":85.468,"Sr":87.62,"Y":88.906,"Zr":91.222,"Nb":92.906,"Mo":95.95,"Ru":101.07,"Rh":102.91,"Pd":106.42,"Ag":107.87,"Cd":112.41,"In":114.82,"Sn":118.71,"Sb":121.76,"Te":127.6,"I":126.9,"Xe":131.29,"Cs":132.91,"Ba":137.33,"La":138.91,"Ce":140.12,"W":183.84,"Pt":195.08,"Au":196.97,"Hg":200.59,"Tl":204.38,"Pb":207.2,"Bi":208.98,"Th":232.04,"U":238.03};
 const ZMODE={id:'mode',label:'الكتل الذرية',type:'sel',opts:[['i','دقيقة (IUPAC)'],['r','مقربة زي مسائل المدرسة']]};
+const VMODE={id:'vmode',label:'الحجم المولاري',type:'sel',opts:[['e','منهج مصري: 22.4 و 24 لتر'],['p','قيم دقيقة: 22.414 و 24.465 لتر']]};
 const ZRND={Cl:35.5,Cu:63.5};
 const zAW=(e,m)=>m==='r'?(ZRND[e]!=null?ZRND[e]:Math.round(AW[e])):AW[e];
 function zParse(s){
@@ -737,32 +738,6 @@ const FERR=e=>[{w:e.message}];
 const FML={id:'fm',label:'الصيغة الكيميائية (حروف إنجليزي)',type:'text',def:'H2SO4'};
 
 // ======== كيمياء: ابتدائي وإعدادي
-addK(KC,SA,'الكتلة المولية والنسبة المئوية للعناصر','Molar Mass',
-'M = Σ (count × atomic mass)\n% element = count × Ar / M × 100\nAtomic masses: CIAAW 2024 (abridged)\nFormula examples: H2SO4  Ca(OH)2  CuSO4.5H2O',
-[FML,ZMODE],
-v=>{try{const t=zParse(v.fm),M=zMM(v.fm,v.mode);const o=[R('الكتلة المولية',M,'g/mol',v.mode==='r'?'بالكتل الذرية المقربة':'بكتل IUPAC')];o.push({h:'النسبة المئوية بالكتلة'});for(const e in t){const m=t[e]*zAW(e,v.mode);o.push(R(e+' ('+t[e]+' ذرة)',m/M*100,'%'))}return o}catch(e){return FERR(e)}},
-'molar mass كتلة مولية جزيئية وزن جزيئي نسبة مئوية بالكتلة molecular weight percent composition');
-addK(KC,SA,'المول والكتلة وعدد الجسيمات','Mole Calculator',
-'n = m / M\nN = n × NA\nNA = 6.02214076×10^23 /mol (exact, SI 2019)\nV(STP) = n × 22.414 L',
-[FML,{id:'gv',label:'المعطى',type:'sel',opts:[['m','كتلة بالجرام'],['n','عدد مولات'],['N','عدد جسيمات']]},{id:'x',label:'القيمة',u:''},ZMODE],
-v=>{try{const M=zMM(v.fm,v.mode);let n;if(v.gv==='m')n=v.x/M;else if(v.gv==='n')n=v.x;else n=v.x/Z.NA;
- return [R('الكتلة المولية',M,'g/mol'),R('عدد المولات',n,'mol'),R('الكتلة',n*M,'g'),R('عدد الجسيمات',n*Z.NA,'جسيم'),R('الحجم لو غاز عند 0 °C و1 atm',n*22.414,'L','الحجم المولاري 22.414 L (NIST)')]}catch(e){return FERR(e)}},
-'mole avogadro مول افوجادرو أفوجادرو عدد الجسيمات الكتلة');
-addK(KC,SA,'الصيغة الأولية والجزيئية','Empirical & Molecular Formula',
-'n_i = m_i / Ar_i  (or % / Ar_i)\nratio = n_i / n_min  then × small integer\nMolecular = (M / M_empirical) × empirical',
-[{id:'s1',label:'العنصر 1 (رمز)',type:'text',def:'C'},{id:'v1',label:'كتلته أو نسبته %',u:'g أو %'},{id:'s2',label:'العنصر 2 (رمز)',type:'text',def:'H'},{id:'v2',label:'كتلته أو نسبته %',u:'g أو %'},{id:'s3',label:'العنصر 3 (رمز)',type:'text',opt:1},{id:'v3',label:'كتلته أو نسبته %',u:'g أو %',opt:1},{id:'s4',label:'العنصر 4 (رمز)',type:'text',opt:1},{id:'v4',label:'كتلته أو نسبته %',u:'g أو %',opt:1},{id:'M',label:'الكتلة المولية للمركب (لو عارفها)',u:'g/mol',opt:1}],
-v=>{try{const el=[];[1,2,3,4].forEach(i=>{const s=(v['s'+i]||'').trim(),x=v['v'+i];if(s&&has(x)&&x>0){if(!(s in AW))throw new Error('عنصر غير موجود في الجدول: '+s);el.push([s,x/AW[s]])}});
- if(el.length<2)return [{w:'اكتب عنصرين على الأقل بكتلتهم أو نسبتهم.'}];
- const mn=Math.min(...el.map(a=>a[1])),rt=el.map(a=>a[1]/mn);let k=0;
- for(let m=1;m<=8&&!k;m++)if(rt.every(r=>Math.abs(r*m-Math.round(r*m))<0.07*Math.max(1,m/2)))k=m;
- const o=[];if(!k)return [{w:'النسب مش طالعة أعداد صحيحة بسيطة. راجع الأرقام (مجموع النسب لازم يكون قريب من 100).'}];
- const cnt=rt.map(r=>Math.round(r*k)),fs=el.map((a,i)=>a[0]+(cnt[i]>1?cnt[i]:'')).join('');
- const em=el.reduce((s,a,i)=>s+AW[a[0]]*cnt[i],0);
- o.push({l:'الصيغة الأولية',v:'<bdi dir="ltr">'+fs+'</bdi>',u:'',n:'نسب المولات: '+rt.map(r=>f(r,2)).join(' : ')});
- o.push(R('كتلة الصيغة الأولية',em,'g/mol'));
- if(has(v.M)&&v.M>0){const q=v.M/em,qi=Math.round(q);if(qi>=1&&Math.abs(q-qi)<0.15)o.push({l:'الصيغة الجزيئية',v:'<bdi dir="ltr">'+el.map((a,i)=>a[0]+(cnt[i]*qi>1?cnt[i]*qi:'')).join('')+'</bdi>',u:'',n:'M ÷ كتلة الأولية = '+f(q,2)});else o.push({w:'الكتلة المولية مش مضاعف صحيح للصيغة الأولية. راجع الأرقام.'})}
- return o}catch(e){return FERR(e)}},
-'empirical formula molecular formula صيغة اولية جزيئية نسب مولية');
 const rhoSolve=v=>{const m=miss1(v,['rho','m','V']);if(!m)return [{w:ONE}];const r=m==='rho'?v.m/v.V:v.rho;const out=[];
  if(m==='rho')out.push(R('الكثافة',v.m/v.V,'وحدة الكتلة / وحدة الحجم'));else if(m==='m')out.push(R('الكتلة',v.rho*v.V,'وحدة الكتلة'));else out.push(R('الحجم',v.m/v.rho,'وحدة الحجم'));
  return out};
@@ -790,29 +765,12 @@ v=>{const o=[R('التركيز',v.m/(v.V/1000),'g/L'),R('النسبة المئو
  if(!k)throw new Error('مقدرتش أطلع معاملات صحيحة');
  const co=x.map(y=>Math.round(y*k));if(co.some(y=>y<=0))throw new Error('المعادلة دي مش ممكنة كيميائيا بالمواد المكتوبة. راجع الصيغ.');
  const fmt=(a,b)=>a.map((t,i)=>(co[b+i]>1?co[b+i]+' ':'')+t).join(' + ');
- return fmt(sp[0],0)+' → '+fmt(sp[1],nR)};
-addK(KC,SA,'موازنة المعادلة الكيميائية','Balance Chemical Equation',
-'Atoms of each element equal on both sides\nExample: Fe + O2 -> Fe2O3\nExample: C3H8 + O2 -> CO2 + H2O\nNo ions or charges',
-[{id:'eq',label:'المعادلة (حروف إنجليزي، السهم -> )',type:'text',def:'Fe + O2 -> Fe2O3'}],
-v=>{try{return [{l:'المعادلة الموزونة',v:'<bdi dir="ltr">'+bal(v.eq)+'</bdi>',u:''}]}catch(e){return FERR(e)}},
-'balance equation موازنة معادلة كيميائية');}
-addK(KC,SA,'المادة المحددة للتفاعل والناتج','Limiting Reagent & Yield',
-'n_A = m_A / M_A ;  n_B = m_B / M_B\nLimiting: smaller of n_A/a and n_B/b\nTheoretical product = (n_lim / coeff_lim) × p × M_P\n% yield = actual / theoretical × 100\nReaction: aA + bB -> pP',
-[{id:'mA',label:'كتلة المادة A',u:'g'},{id:'MA',label:'الكتلة المولية لـ A',u:'g/mol'},{id:'a',label:'معامل A في المعادلة',def:1},{id:'mB',label:'كتلة المادة B',u:'g'},{id:'MB',label:'الكتلة المولية لـ B',u:'g/mol'},{id:'b',label:'معامل B في المعادلة',def:1},{id:'MP',label:'الكتلة المولية للناتج P',u:'g/mol'},{id:'p',label:'معامل الناتج P',def:1},{id:'act',label:'الناتج الفعلي من التجربة (لو عندك)',u:'g',opt:1}],
-v=>{const ra=v.mA/v.MA/v.a,rb=v.mB/v.MB/v.b,A=ra<=rb;const ex=Math.abs(ra-rb)/Math.max(ra,rb)<1e-9;const lim=A?ra:rb;const th=lim*v.p*v.MP;const o=[{l:'المادة المحددة',v:ex?'الاتنين متكافئين':(A?'A':'B'),u:''},R('الناتج النظري',th,'g'),R('مولات الناتج النظري',lim*v.p,'mol')];
- if(!ex){const left=A?(rb-ra)*v.b*v.MB:(ra-rb)*v.a*v.MA;o.push(R('المتبقي من المادة الزيادة '+(A?'B':'A'),left,'g'))}
- if(has(v.act)&&v.act>=0)o.push(R('النسبة المئوية للناتج',v.act/th*100,'%',v.act>th?'أعلى من 100%: راجع الأرقام أو إن الناتج مش نقي/جاف':''));return o},
-'limiting reagent المادة المحددة ناتج نظري percent yield نسبة مئوية للناتج');
+ return fmt(sp[0],0)+' → '+fmt(sp[1],nR)};}
 addK(KC,SA,'سرعة التفاعل الكيميائي','Reaction Rate',
 'Rate = Δ[C] / Δt\nFor a product: rate = ([C]2 − [C]1) / (t2 − t1)\nFor a reactant: rate = −Δ[C] / Δt',
 [{id:'c1',label:'التركيز الأول',u:'mol/L'},{id:'c2',label:'التركيز التاني',u:'mol/L'},{id:'t1',label:'الزمن الأول',u:'s'},{id:'t2',label:'الزمن التاني',u:'s'}],
 v=>{const dt=v.t2-v.t1;if(dt===0)return [{w:'الزمنين متساويين.'}];const r=(v.c2-v.c1)/dt;return [R('التغير في التركيز',v.c2-v.c1,'mol/L'),R('سرعة التفاعل (موجبة دايما)',Math.abs(r),'mol/L/s',r<0?'التركيز قل: المادة متفاعلة':'التركيز زاد: المادة ناتجة')]},
 'reaction rate سرعة تفاعل');
-addK(KC,SA,'جهد الخلية الجلفانية','Galvanic Cell Potential',
-'E°cell = E°(cathode) − E°(anode)\nBoth as reduction potentials\nΔG° = −n F E°cell  (F = 96485 C/mol)',
-[{id:'ec',label:'جهد الاختزال القياسي للمهبط (الكاثود)',u:'V'},{id:'ea',label:'جهد الاختزال القياسي للمصعد (الأنود)',u:'V'},{id:'n',label:'عدد الإلكترونات المنتقلة',u:'',opt:1}],
-v=>{const E=v.ec-v.ea;const o=[R('جهد الخلية',E,'V',E>0?'موجب: التفاعل تلقائي':'سالب: التفاعل مش تلقائي')];if(has(v.n)&&v.n>0)o.push(R('ΔG°',-v.n*Z.Fa*E/1000,'kJ/mol'));return o},
-'galvanic cell electrochemical خلية جلفانية جهد قطب اعمدة كهربية');
 addK(KC,SA,'مكونات الذرة','Atomic Particles',
 'Protons = Z\nNeutrons = A − Z\nElectrons = Z − charge',
 [{id:'Z',label:'العدد الذري Z'},{id:'A',label:'العدد الكتلي A'},{id:'q',label:'الشحنة (0 لو متعادلة)',def:0}],
@@ -822,6 +780,49 @@ v=>{if(!(v.Z>0)||v.A<v.Z)return [{w:'العدد الكتلي لازم يكون �
 // ======== كيمياء: ثانوي
 const PU=[['atm','atm'],['kPa','kPa'],['mmHg','mmHg']];
 const PA={atm:1,kPa:1/101.325,mmHg:1/760};
+addK(KC,SB,'الكتلة المولية والنسبة المئوية للعناصر','Molar Mass',
+'M = Σ (count × atomic mass)\n% element = count × Ar / M × 100\nAtomic masses: CIAAW 2024 (abridged)\nFormula examples: H2SO4  Ca(OH)2  CuSO4.5H2O',
+[FML,ZMODE],
+v=>{try{const t=zParse(v.fm),M=zMM(v.fm,v.mode);const o=[R('الكتلة المولية',M,'g/mol',v.mode==='r'?'بالكتل الذرية المقربة':'بكتل IUPAC')];o.push({h:'النسبة المئوية بالكتلة'});for(const e in t){const m=t[e]*zAW(e,v.mode);o.push(R(e+' ('+t[e]+' ذرة)',m/M*100,'%'))}return o}catch(e){return FERR(e)}},
+'molar mass كتلة مولية جزيئية وزن جزيئي نسبة مئوية بالكتلة molecular weight percent composition');
+addK(KC,SB,'المول والكتلة وعدد الجسيمات','Mole Calculator',
+'n = m / M\nN = n × NA\nNA = 6.02214076×10^23 /mol (exact, SI 2019)\nV(gas, 0 °C, 1 atm) = n × Vm\nVm = 22.4 L (school) / 22.414 L (NIST)',
+[FML,{id:'gv',label:'المعطى',type:'sel',opts:[['m','كتلة بالجرام'],['n','عدد مولات'],['N','عدد جسيمات']]},{id:'x',label:'القيمة',u:''},ZMODE,VMODE],
+v=>{try{const M=zMM(v.fm,v.mode);const Vm=v.vmode==='p'?22.414:22.4;let n;if(v.gv==='m')n=v.x/M;else if(v.gv==='n')n=v.x;else n=v.x/Z.NA;
+ return [R('الكتلة المولية',M,'g/mol'),R('عدد المولات',n,'mol'),R('الكتلة',n*M,'g'),R('عدد الجسيمات',n*Z.NA,'جسيم'),R('الحجم لو غاز عند 0 °C و1 atm',n*Vm,'L',v.vmode==='p'?'الحجم المولاري 22.414 L (NIST)':'الحجم المولاري 22.4 L (الشائع في المنهج المصري)')]}catch(e){return FERR(e)}},
+'mole avogadro مول افوجادرو أفوجادرو عدد الجسيمات الكتلة');
+addK(KC,SB,'الصيغة الأولية والجزيئية','Empirical & Molecular Formula',
+'n_i = m_i / Ar_i  (or % / Ar_i)\nratio = n_i / n_min  then × small integer\nMolecular = (M / M_empirical) × empirical',
+[{id:'s1',label:'العنصر 1 (رمز)',type:'text',def:'C'},{id:'v1',label:'كتلته أو نسبته %',u:'g أو %'},{id:'s2',label:'العنصر 2 (رمز)',type:'text',def:'H'},{id:'v2',label:'كتلته أو نسبته %',u:'g أو %'},{id:'s3',label:'العنصر 3 (رمز)',type:'text',opt:1},{id:'v3',label:'كتلته أو نسبته %',u:'g أو %',opt:1},{id:'s4',label:'العنصر 4 (رمز)',type:'text',opt:1},{id:'v4',label:'كتلته أو نسبته %',u:'g أو %',opt:1},{id:'M',label:'الكتلة المولية للمركب (لو عارفها)',u:'g/mol',opt:1}],
+v=>{try{const el=[];[1,2,3,4].forEach(i=>{const s=(v['s'+i]||'').trim(),x=v['v'+i];if(s&&has(x)&&x>0){if(!(s in AW))throw new Error('عنصر غير موجود في الجدول: '+s);el.push([s,x/AW[s]])}});
+ if(el.length<2)return [{w:'اكتب عنصرين على الأقل بكتلتهم أو نسبتهم.'}];
+ const mn=Math.min(...el.map(a=>a[1])),rt=el.map(a=>a[1]/mn);let k=0;
+ for(let m=1;m<=8&&!k;m++)if(rt.every(r=>Math.abs(r*m-Math.round(r*m))<0.07*Math.max(1,m/2)))k=m;
+ const o=[];if(!k)return [{w:'النسب مش طالعة أعداد صحيحة بسيطة. راجع الأرقام (مجموع النسب لازم يكون قريب من 100).'}];
+ const cnt=rt.map(r=>Math.round(r*k)),fs=el.map((a,i)=>a[0]+(cnt[i]>1?cnt[i]:'')).join('');
+ const em=el.reduce((s,a,i)=>s+AW[a[0]]*cnt[i],0);
+ o.push({l:'الصيغة الأولية',v:'<bdi dir="ltr">'+fs+'</bdi>',u:'',n:'نسب المولات: '+rt.map(r=>f(r,2)).join(' : ')});
+ o.push(R('كتلة الصيغة الأولية',em,'g/mol'));
+ if(has(v.M)&&v.M>0){const q=v.M/em,qi=Math.round(q);if(qi>=1&&Math.abs(q-qi)<0.15)o.push({l:'الصيغة الجزيئية',v:'<bdi dir="ltr">'+el.map((a,i)=>a[0]+(cnt[i]*qi>1?cnt[i]*qi:'')).join('')+'</bdi>',u:'',n:'M ÷ كتلة الأولية = '+f(q,2)});else o.push({w:'الكتلة المولية مش مضاعف صحيح للصيغة الأولية. راجع الأرقام.'})}
+ return o}catch(e){return FERR(e)}},
+'empirical formula molecular formula صيغة اولية جزيئية نسب مولية');
+addK(KC,SB,'موازنة المعادلة الكيميائية','Balance Chemical Equation',
+'Atoms of each element equal on both sides\nExample: Fe + O2 -> Fe2O3\nExample: C3H8 + O2 -> CO2 + H2O\nNo ions or charges',
+[{id:'eq',label:'المعادلة (حروف إنجليزي، السهم -> )',type:'text',def:'Fe + O2 -> Fe2O3'}],
+v=>{try{return [{l:'المعادلة الموزونة',v:'<bdi dir="ltr">'+bal(v.eq)+'</bdi>',u:''}]}catch(e){return FERR(e)}},
+'balance equation موازنة معادلة كيميائية');
+addK(KC,SB,'المادة المحددة للتفاعل والناتج','Limiting Reagent & Yield',
+'n_A = m_A / M_A ;  n_B = m_B / M_B\nLimiting: smaller of n_A/a and n_B/b\nTheoretical product = (n_lim / coeff_lim) × p × M_P\n% yield = actual / theoretical × 100\nReaction: aA + bB -> pP',
+[{id:'mA',label:'كتلة المادة A',u:'g'},{id:'MA',label:'الكتلة المولية لـ A',u:'g/mol'},{id:'a',label:'معامل A في المعادلة',def:1},{id:'mB',label:'كتلة المادة B',u:'g'},{id:'MB',label:'الكتلة المولية لـ B',u:'g/mol'},{id:'b',label:'معامل B في المعادلة',def:1},{id:'MP',label:'الكتلة المولية للناتج P',u:'g/mol'},{id:'p',label:'معامل الناتج P',def:1},{id:'act',label:'الناتج الفعلي من التجربة (لو عندك)',u:'g',opt:1}],
+v=>{const ra=v.mA/v.MA/v.a,rb=v.mB/v.MB/v.b,A=ra<=rb;const ex=Math.abs(ra-rb)/Math.max(ra,rb)<1e-9;const lim=A?ra:rb;const th=lim*v.p*v.MP;const o=[{l:'المادة المحددة',v:ex?'الاتنين متكافئين':(A?'A':'B'),u:''},R('الناتج النظري',th,'g'),R('مولات الناتج النظري',lim*v.p,'mol')];
+ if(!ex){const left=A?(rb-ra)*v.b*v.MB:(ra-rb)*v.a*v.MA;o.push(R('المتبقي من المادة الزيادة '+(A?'B':'A'),left,'g'))}
+ if(has(v.act)&&v.act>=0)o.push(R('النسبة المئوية للناتج',v.act/th*100,'%',v.act>th?'أعلى من 100%: راجع الأرقام أو إن الناتج مش نقي/جاف':''));return o},
+'limiting reagent المادة المحددة ناتج نظري percent yield نسبة مئوية للناتج');
+addK(KC,SB,'جهد الخلية الجلفانية','Galvanic Cell Potential',
+'E°cell = E°(cathode) − E°(anode)\nBoth as reduction potentials\nΔG° = −n F E°cell  (F = 96485 C/mol)',
+[{id:'ec',label:'جهد الاختزال القياسي للمهبط (الكاثود)',u:'V'},{id:'ea',label:'جهد الاختزال القياسي للمصعد (الأنود)',u:'V'},{id:'n',label:'عدد الإلكترونات المنتقلة',u:'',opt:1}],
+v=>{const E=v.ec-v.ea;const o=[R('جهد الخلية',E,'V',E>0?'موجب: التفاعل تلقائي':'سالب: التفاعل مش تلقائي')];if(has(v.n)&&v.n>0)o.push(R('ΔG°',-v.n*Z.Fa*E/1000,'kJ/mol'));return o},
+'galvanic cell electrochemical خلية جلفانية جهد قطب اعمدة كهربية');
 addK(KC,SB,'قوانين الغازات: بويل وشارل ولوساك','Boyle / Charles / Gay-Lussac',
 'Boyle (T const): P1 V1 = P2 V2\nCharles (P const): V1 / T1 = V2 / T2\nGay-Lussac (V const): P1 / T1 = P2 / T2\nCombined: P1 V1 / T1 = P2 V2 / T2\nT in Kelvin = °C + 273.15',
 [{id:'law',label:'القانون',type:'sel',opts:[['c','العام (بويل وشارل معا)'],['b','بويل: درجة الحرارة ثابتة'],['ch','شارل: الضغط ثابت'],['g','لوساك: الحجم ثابت']]},{id:'P1',label:'الضغط الأول P1',opt:1,u:'أي وحدة'},{id:'V1',label:'الحجم الأول V1',opt:1,u:'أي وحدة'},{id:'T1',label:'درجة الحرارة الأولى',opt:1,u:'°C'},{id:'P2',label:'الضغط التاني P2',opt:1,u:'نفس الوحدة'},{id:'V2',label:'الحجم التاني V2',opt:1,u:'نفس الوحدة'},{id:'T2',label:'درجة الحرارة التانية',opt:1,u:'°C'}],
@@ -844,9 +845,9 @@ v=>{const a=PA[v.pu],m=miss1(v,['P','V','n','T']);if(!m)return [{w:ONE}];const P
  if(has(v.M)&&v.M>0){o.push(R('الكتلة',n*v.M,'g'));o.push(R('كثافة الغاز',P*v.M/(Rr*T),'g/L'))}return o},
 'ideal gas pv=nrt غاز مثالي كثافة الغاز');
 addK(KC,SB,'الحجم المولاري للغازات','Molar Volume of Gases',
-'V = n × Vm\nVm = 22.414 L/mol at 0 °C and 1 atm (STP, NIST)\nVm = 24.465 L/mol at 25 °C and 1 atm (calculated from R T / P)\nn = m / M',
-[{id:'cond',label:'الظروف',type:'sel',opts:[['s','STP: صفر مئوية و1 ضغط جوي'],['r','25 مئوية و1 ضغط جوي']]},{id:'gv',label:'المعطى',type:'sel',opts:[['n','عدد مولات'],['m','كتلة بالجرام'],['V','حجم باللتر']]},{id:'x',label:'القيمة'},{id:'M',label:'الكتلة المولية للغاز',u:'g/mol'}],
-v=>{const Vm=v.cond==='s'?22.414:Z.RL*298.15;let n=v.gv==='n'?v.x:v.gv==='m'?v.x/v.M:v.x/Vm;return [R('عدد المولات',n,'mol'),R('الكتلة',n*v.M,'g'),R('الحجم',n*Vm,'L',v.cond==='s'?'الحجم المولاري 22.414 L (كتب كتير بتستخدم 22.4)':'الحجم المولاري '+f(Vm,3)+' L')]},
+'V = n × Vm\nVm = 22.4 L/mol at 0 °C and 1 atm\nVm = 24 L/mol at 25 °C and 1 atm\nprecise (NIST): 22.414 / 24.465\nn = m / M',
+[{id:'cond',label:'الظروف',type:'sel',opts:[['s','STP: صفر مئوية و1 ضغط جوي'],['r','25 مئوية و1 ضغط جوي']]},VMODE,{id:'gv',label:'المعطى',type:'sel',opts:[['n','عدد مولات'],['m','كتلة بالجرام'],['V','حجم باللتر']]},{id:'x',label:'القيمة'},{id:'M',label:'الكتلة المولية للغاز',u:'g/mol'}],
+v=>{const Vm=v.cond==='s'?(v.vmode==='p'?22.414:22.4):(v.vmode==='p'?Z.RL*298.15:24);let n=v.gv==='n'?v.x:v.gv==='m'?v.x/v.M:v.x/Vm;return [R('عدد المولات',n,'mol'),R('الكتلة',n*v.M,'g'),R('الحجم',n*Vm,'L',v.vmode==='p'?'الحجم المولاري '+f(Vm,3)+' L (NIST)':'الحجم المولاري '+Vm+' L (الشائع في المنهج المصري)')]},
 'molar volume stp حجم مولاري غاز 22.4');
 addK(KC,SB,'الضغوط الجزيئية: قانون دالتون','Dalton Partial Pressures',
 'x_i = n_i / n_total\nP_i = x_i × P_total\nP_total = Σ P_i',
@@ -952,16 +953,6 @@ addK(KP,SA,'القوة والوزن','Force & Weight',
 [GSEL,{id:'m',label:'الكتلة',u:'kg'},{id:'a',label:'العجلة (للقوة المحصلة)',u:'m/s²',opt:1}],
 v=>{const o=[R('الوزن',v.m*+v.g,'N')];if(has(v.a))o.push(R('القوة المحصلة',v.m*v.a,'N'));return o},
 'force weight newton قوة وزن نيوتن');
-addK(KP,SA,'الشغل والقدرة','Work & Power',
-'W = F × d × cos θ\nP = W / t\n1 hp = 746 W\nθ: angle between force and displacement (0 if same direction)',
-[{id:'F',label:'القوة',u:'N'},{id:'d',label:'الإزاحة',u:'m'},{id:'th',label:'الزاوية θ',u:'°',def:0},{id:'t',label:'الزمن (لحساب القدرة)',u:'s',opt:1}],
-v=>{const W=v.F*v.d*Math.cos((has(v.th)?v.th:0)*Math.PI/180),o=[R('الشغل',W,'J')];if(has(v.t)&&v.t>0){o.push(R('القدرة',W/v.t,'W'),R('القدرة بالحصان',W/v.t/746,'hp'))}return o},
-'work power energy شغل قدرة جول وات');
-addK(KP,SA,'طاقة الحركة وطاقة الوضع','Kinetic & Potential Energy',
-'KE = ½ m v²\nPE = m g h\nMechanical energy = KE + PE',
-[GSEL,{id:'m',label:'الكتلة',u:'kg'},{id:'v',label:'السرعة',u:'m/s',opt:1},{id:'h',label:'الارتفاع',u:'m',opt:1}],
-v=>{const o=[];const KE=has(v.v)?0.5*v.m*v.v*v.v:0,PE=has(v.h)?v.m*(+v.g)*v.h:0;if(has(v.v))o.push(R('طاقة الحركة',KE,'J'));if(has(v.h))o.push(R('طاقة الوضع',PE,'J'));if(has(v.v)&&has(v.h))o.push(R('الطاقة الميكانيكية',KE+PE,'J'));return o.length?o:[{w:'اكتب السرعة أو الارتفاع.'}]},
-'kinetic potential energy طاقة حركة طاقة وضع');
 addK(KP,SA,'الكثافة','Density',RHOF,RHOIN,rhoSolve,'density كثافة كتلة حجم mass volume');
 addK(KP,SA,'الضغط','Pressure',
 'P = F / A   (pascal: N/m²)\nP(liquid) = ρ g h\nP(total) = P0 + ρ g h ; atmosphere = 101325 Pa\nwater: ρ = 1000 kg/m³',
@@ -991,6 +982,16 @@ v=>{let P=v.P;if(!has(P)){if(has(v.V)&&has(v.I))P=v.V*v.I;else if(has(v.I)&&has(
 'electric power energy cost قدرة كهربية طاقة تكلفة كيلووات ساعة فاتورة كهرباء');
 
 // ======== فيزياء: ثانوي
+addK(KP,SB,'الشغل والقدرة','Work & Power',
+'W = F × d × cos θ\nP = W / t\n1 hp = 746 W\nθ: angle between force and displacement (0 if same direction)',
+[{id:'F',label:'القوة',u:'N'},{id:'d',label:'الإزاحة',u:'m'},{id:'th',label:'الزاوية θ',u:'°',def:0},{id:'t',label:'الزمن (لحساب القدرة)',u:'s',opt:1}],
+v=>{const W=v.F*v.d*Math.cos((has(v.th)?v.th:0)*Math.PI/180),o=[R('الشغل',W,'J')];if(has(v.t)&&v.t>0){o.push(R('القدرة',W/v.t,'W'),R('القدرة بالحصان',W/v.t/746,'hp'))}return o},
+'work power energy شغل قدرة جول وات');
+addK(KP,SB,'طاقة الحركة وطاقة الوضع','Kinetic & Potential Energy',
+'KE = ½ m v²\nPE = m g h\nMechanical energy = KE + PE',
+[GSEL,{id:'m',label:'الكتلة',u:'kg'},{id:'v',label:'السرعة',u:'m/s',opt:1},{id:'h',label:'الارتفاع',u:'m',opt:1}],
+v=>{const o=[];const KE=has(v.v)?0.5*v.m*v.v*v.v:0,PE=has(v.h)?v.m*(+v.g)*v.h:0;if(has(v.v))o.push(R('طاقة الحركة',KE,'J'));if(has(v.h))o.push(R('طاقة الوضع',PE,'J'));if(has(v.v)&&has(v.h))o.push(R('الطاقة الميكانيكية',KE+PE,'J'));return o.length?o:[{w:'اكتب السرعة أو الارتفاع.'}]},
+'kinetic potential energy طاقة حركة طاقة وضع');
 addK(KP,SB,'المقاومة النوعية والتوصيلية','Resistivity',
 'R = ρ L / A\nρ = R A / L   (Ω·m)\nσ = 1 / ρ   (conductivity)\nA = π r² for a round wire',
 [{id:'rho',label:'المقاومة النوعية ρ',opt:1,u:'Ω·m'},{id:'L',label:'الطول L',opt:1,u:'m'},{id:'A',label:'مساحة المقطع A',opt:1,u:'m²'},{id:'R',label:'المقاومة R',opt:1,u:'Ω'}],
@@ -1181,4 +1182,4 @@ render();
 (function(){const k=location.hash.match(/cat=(\d+)/);if(k){cat=+k[1];render()}const m=location.hash.match(/c=(\d+)(?:&v=(.*))?/);if(m){open_(+m[1]);if(m[2]){m[2].split(',').forEach((x,i)=>{const inp=C[cur].inputs[i];const e=document.getElementById('i_'+inp.id);if(e)e.value=decodeURIComponent(x)});calc()}}})();
 </script>
 </body>
-</html>
+ </html>
