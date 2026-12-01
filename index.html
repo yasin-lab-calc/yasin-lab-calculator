@@ -717,7 +717,7 @@ const Z={NA:6.02214076e23,Fa:96485.33212,Rg:8.314462618,RL:0.082057366,h:6.62607
 // ---- الكتل الذرية (CIAAW 2024 الجدول المختصر)
 const AW={"H":1.008,"He":4.0026,"Li":6.94,"Be":9.0122,"B":10.81,"C":12.011,"N":14.007,"O":15.999,"F":18.998,"Ne":20.18,"Na":22.99,"Mg":24.305,"Al":26.982,"Si":28.085,"P":30.974,"S":32.06,"Cl":35.45,"Ar":39.95,"K":39.098,"Ca":40.078,"Sc":44.956,"Ti":47.867,"V":50.942,"Cr":51.996,"Mn":54.938,"Fe":55.845,"Co":58.933,"Ni":58.693,"Cu":63.546,"Zn":65.38,"Ga":69.723,"Ge":72.63,"As":74.922,"Se":78.971,"Br":79.904,"Kr":83.798,"Rb":85.468,"Sr":87.62,"Y":88.906,"Zr":91.222,"Nb":92.906,"Mo":95.95,"Ru":101.07,"Rh":102.91,"Pd":106.42,"Ag":107.87,"Cd":112.41,"In":114.82,"Sn":118.71,"Sb":121.76,"Te":127.6,"I":126.9,"Xe":131.29,"Cs":132.91,"Ba":137.33,"La":138.91,"Ce":140.12,"W":183.84,"Pt":195.08,"Au":196.97,"Hg":200.59,"Tl":204.38,"Pb":207.2,"Bi":208.98,"Th":232.04,"U":238.03};
 const ZMODE={id:'mode',label:'الكتل الذرية',type:'sel',opts:[['i','دقيقة (IUPAC)'],['r','مقربة زي مسائل المدرسة']]};
-const VMODE={id:'vmode',label:'الحجم المولاري',type:'sel',opts:[['e','منهج مصري: 22.4 و 24 لتر'],['p','قيم دقيقة: 22.414 و 24.465 لتر']]};
+const VMODE={id:'vmode',label:'الحجم المولاري',type:'sel',opts:[['e','منهج مصري: 22.4 و 24'],['p','دقيقة: 22.414 و 24.465']]};
 const ZRND={Cl:35.5,Cu:63.5};
 const zAW=(e,m)=>m==='r'?(ZRND[e]!=null?ZRND[e]:Math.round(AW[e])):AW[e];
 function zParse(s){
@@ -1182,4 +1182,4 @@ render();
 (function(){const k=location.hash.match(/cat=(\d+)/);if(k){cat=+k[1];render()}const m=location.hash.match(/c=(\d+)(?:&v=(.*))?/);if(m){open_(+m[1]);if(m[2]){m[2].split(',').forEach((x,i)=>{const inp=C[cur].inputs[i];const e=document.getElementById('i_'+inp.id);if(e)e.value=decodeURIComponent(x)});calc()}}})();
 </script>
 </body>
- </html>
+    </html>
