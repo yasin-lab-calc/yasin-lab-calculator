@@ -30,7 +30,7 @@ header p{margin:4px 0 12px;font-size:13px;opacity:1}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--cc);margin-left:6px}
 .item b{font-size:15px}.item small{display:block;color:var(--mut);font-size:13px;font-weight:500;margin-top:3px;direction:ltr;text-align:right}
 .item span{color:var(--pri);font-size:20px}
-.back{background:none;border:0;color:var(--pri);font-size:15px;padding:12px;cursor:pointer;font-family:inherit}
+.back{background:var(--card);border:1.6px solid var(--pri);color:var(--pri);font-size:17px;font-weight:700;line-height:1;padding:9px 16px;border-radius:11px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(23,105,160,.14);margin:2px 0 12px}
 .panel{margin:0 12px 24px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .panel h2{margin:0 0 4px;font-size:18px}
 .formula{unicode-bidi:plaintext;text-align:start;font-family:Consolas,monospace;font-size:13px;font-weight:600;line-height:1.6;color:#0a2336;background:var(--pri2);padding:8px 10px;border-radius:10px;margin:8px 0 12px;white-space:pre-wrap}
@@ -115,7 +115,7 @@ nav.side::-webkit-scrollbar{display:none}
  .list{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
  .list .sec,.list .feat,.list p{grid-column:1/-1}
  .panel{margin:0 auto 24px;max-width:760px}
- .back{padding:4px 0 12px}
+ .back{margin:0 0 14px}
 }
 .rh{margin:16px 0 4px;padding:6px 10px;border-radius:8px;background:#e6e6f7;color:#2b2b86;font-weight:700;font-size:14px}
 .note{font-size:14px;color:var(--ink);padding:8px 12px;border-right:4px solid var(--pri);background:#f6fbff;border-radius:8px}
@@ -1181,4 +1181,4 @@ render();
 (function(){const k=location.hash.match(/cat=(\d+)/);if(k){cat=+k[1];render()}const m=location.hash.match(/c=(\d+)(?:&v=(.*))?/);if(m){open_(+m[1]);if(m[2]){m[2].split(',').forEach((x,i)=>{const inp=C[cur].inputs[i];const e=document.getElementById('i_'+inp.id);if(e)e.value=decodeURIComponent(x)});calc()}}})();
 </script>
 </body>
- </html>
+</html>
