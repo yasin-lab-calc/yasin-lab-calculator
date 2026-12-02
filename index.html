@@ -718,6 +718,7 @@ const Z={NA:6.02214076e23,Fa:96485.33212,Rg:8.314462618,RL:0.082057366,h:6.62607
 const AW={"H":1.008,"He":4.0026,"Li":6.94,"Be":9.0122,"B":10.81,"C":12.011,"N":14.007,"O":15.999,"F":18.998,"Ne":20.18,"Na":22.99,"Mg":24.305,"Al":26.982,"Si":28.085,"P":30.974,"S":32.06,"Cl":35.45,"Ar":39.95,"K":39.098,"Ca":40.078,"Sc":44.956,"Ti":47.867,"V":50.942,"Cr":51.996,"Mn":54.938,"Fe":55.845,"Co":58.933,"Ni":58.693,"Cu":63.546,"Zn":65.38,"Ga":69.723,"Ge":72.63,"As":74.922,"Se":78.971,"Br":79.904,"Kr":83.798,"Rb":85.468,"Sr":87.62,"Y":88.906,"Zr":91.222,"Nb":92.906,"Mo":95.95,"Ru":101.07,"Rh":102.91,"Pd":106.42,"Ag":107.87,"Cd":112.41,"In":114.82,"Sn":118.71,"Sb":121.76,"Te":127.6,"I":126.9,"Xe":131.29,"Cs":132.91,"Ba":137.33,"La":138.91,"Ce":140.12,"W":183.84,"Pt":195.08,"Au":196.97,"Hg":200.59,"Tl":204.38,"Pb":207.2,"Bi":208.98,"Th":232.04,"U":238.03};
 const ZMODE={id:'mode',label:'الكتل الذرية',type:'sel',opts:[['i','دقيقة (IUPAC)'],['r','مقربة زي مسائل المدرسة']]};
 const VMODE={id:'vmode',label:'الحجم المولاري',type:'sel',opts:[['e','منهج مصري: 22.4 و 24'],['p','دقيقة: 22.414 و 24.465']]};
+const FMODE={id:'fmode',label:'قيمة الفاراداي',type:'sel',opts:[['e','منهج مصري: 96500'],['p','دقيقة: 96485.33']]};
 const ZRND={Cl:35.5,Cu:63.5};
 const zAW=(e,m)=>m==='r'?(ZRND[e]!=null?ZRND[e]:Math.round(AW[e])):AW[e];
 function zParse(s){
@@ -911,15 +912,16 @@ addK(KC,SB,'كمية الحرارة والحرارة النوعية','Heat q = m
 v=>{const m=miss1(v,['q','m','c','dT']);if(!m)return [{w:ONE}];const r={q:v.m*v.c*v.dT,m:v.q/(v.c*v.dT),c:v.q/(v.m*v.dT),dT:v.q/(v.m*v.c)}[m];return [R({q:'كمية الحرارة',m:'الكتلة',c:'الحرارة النوعية',dT:'التغير في الحرارة'}[m],r,{q:'J',m:'g',c:'J/(g·°C)',dT:'°C'}[m])]},
 'specific heat heat capacity حرارة نوعية كمية حرارة calorimetry');
 addK(KC,SB,'قانونا فاراداي للتحليل الكهربي','Faraday Electrolysis',
-'Q = I × t\nn(e−) = Q / F\nm = (Q / F) × (M / z)\nF = 96485 C/mol (NIST 96485.332)\nz = electrons per ion',
-[{id:'I',label:'شدة التيار',u:'A'},{id:'t',label:'الزمن',u:''},{id:'tu',label:'وحدة الزمن',type:'sel',opts:[['s','ثانية'],['m','دقيقة'],['h','ساعة']]},{id:'M',label:'الكتلة المولية للمادة المترسبة',u:'g/mol'},{id:'z',label:'عدد الإلكترونات لكل أيون z',def:2}],
-v=>{const t=v.t*({s:1,m:60,h:3600}[v.tu]);const Q=v.I*t,ne=Q/Z.Fa;return [R('كمية الكهربية Q',Q,'C'),R('مولات الإلكترونات',ne,'mol'),R('كتلة المادة المترسبة',ne*v.M/v.z,'g')]},
+'Q = I × t\nn(e−) = Q / F\nm = (Q / F) × (M / z)\nF = 96500 C/mol (school) / 96485.33 (NIST)\nz = electrons per ion',
+[{id:'I',label:'شدة التيار',u:'A'},{id:'t',label:'الزمن',u:''},{id:'tu',label:'وحدة الزمن',type:'sel',opts:[['s','ثانية'],['m','دقيقة'],['h','ساعة']]},{id:'M',label:'الكتلة المولية للمادة المترسبة',u:'g/mol'},{id:'z',label:'عدد الإلكترونات لكل أيون z',def:2},FMODE],
+v=>{const t=v.t*({s:1,m:60,h:3600}[v.tu]);const F=v.fmode==='p'?Z.Fa:96500;const Q=v.I*t,ne=Q/F;return [R('كمية الكهربية Q',Q,'C'),R('مولات الإلكترونات',ne,'mol'),R('كتلة المادة المترسبة',ne*v.M/v.z,'g',v.fmode==='p'?'الفاراداي 96485.33 C/mol (NIST)':'الفاراداي 96500 C/mol (قيمة مقربة شائعة في المنهج)')]},
 'faraday electrolysis تحليل كهربي فاراداي ترسيب');
 addK(KC,SB,'معادلة نيرنست وجهد الخلية','Nernst Equation',
 'E = E° − (0.05916 / n) × log10 Q   (25 °C)\nΔG = −n F E\nlog10 K = n E° / 0.05916\nQ = [products] / [reactants]  (powers = coefficients)',
 [{id:'E0',label:'الجهد القياسي E°',u:'V'},{id:'n',label:'عدد الإلكترونات n'},{id:'Q',label:'حاصل التفاعل Q',opt:1}],
 v=>{const o=[R('ثابت الاتزان K (من E°)',Math.pow(10,v.n*v.E0/0.05916),'')];if(has(v.Q)&&v.Q>0){const E=v.E0-0.05916/v.n*Math.log10(v.Q);o.unshift(R('الجهد E',E,'V'),R('ΔG',-v.n*Z.Fa*E/1000,'kJ/mol'))}return o},
-'nernst equation معادلة نيرنست جهد خلية');
+'nernst equation معادلة نيرنست جهد خلية',
+'حاسبة متقدمة للتوسع في الكيمياء الكهربية.');
 addK(KC,SB,'النشاط الإشعاعي: عمر النصف','Radioactive Decay & Half-life',
 'N = N0 × (1/2)^(t / T½)\nλ = ln 2 / T½\nN = N0 × e^(−λ t)\nSolve time from fraction remaining',
 [{id:'T',label:'عمر النصف T½',u:'أي وحدة زمن'},{id:'N0',label:'الكمية الأصلية N0',u:'أي وحدة'},{id:'t',label:'الزمن المنقضي t (نفس وحدة T½)',opt:1},{id:'N',label:'الكمية المتبقية N (لو عايز تحسب الزمن)',opt:1}],
@@ -1027,7 +1029,7 @@ addK(KP,SB,'عزم الازدواج على ملف في مجال مغناطيسي
 [{id:'B',label:'كثافة الفيض B',u:'T'},{id:'I',label:'شدة التيار',u:'A'},{id:'A',label:'مساحة الملف',u:'m²'},{id:'N',label:'عدد اللفات',def:1},{id:'th',label:'الزاوية θ بين العمودي على الملف والمجال',u:'°',def:90}],
 v=>[R('عزم الازدواج',v.B*v.I*v.A*v.N*Math.sin(v.th*Math.PI/180),'N·m'),R('العزم المغناطيسي للملف',v.I*v.A*v.N,'A·m²')],
 'torque coil galvanometer عزم ازدواج ملف مجال مغناطيسي',
-'زاوية العزم تتعرف في الكتاب بالنسبة للعمودي على مستوى الملف: اتأكد من التعريف في كتابك.');
+'الزاوية θ هنا بين العمودي على مستوى الملف والمجال، زي المنهج المصري. لو المعطى في المسألة الزاوية بين مستوى الملف والمجال، اطرحها من 90 قبل ما تكتبها.');
 addK(KP,SB,'الجلفانومتر: تحويله لأميتر أو فولتميتر','Galvanometer to Ammeter / Voltmeter',
 'Ammeter: shunt Rs = Ig Rg / (I − Ig)  (parallel)\nVoltmeter: multiplier Rm = V / Ig − Rg  (series)\nIg: full-scale current ; Rg: coil resistance',
 [{id:'Ig',label:'تيار انحراف الجلفانومتر الكلي Ig',u:'mA'},{id:'Rg',label:'مقاومة الملف Rg',u:'Ω'},{id:'I',label:'أقصى تيار للأميتر',u:'A',opt:1},{id:'V',label:'أقصى جهد للفولتميتر',u:'V',opt:1}],
