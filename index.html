@@ -85,7 +85,7 @@ input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-ra
  #shell.open #main .formula{font-size:12.5px}
  .u{min-width:44px}
 }
-nav.side{position:sticky;top:8px;width:58px;flex:none;max-height:calc(100vh - 16px);overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:6px;padding-bottom:12px}
+nav.side{position:sticky;top:8px;width:58px;flex:none;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:6px;padding-bottom:12px}
 nav.side::-webkit-scrollbar{display:none}
 .ni{--cc:#1f7fb8;position:relative;display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border-radius:14px;background:#fff;border:1px solid var(--line);cursor:pointer;color:var(--ink);font-size:15px;font-weight:600}
 .ni svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--cc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -108,7 +108,7 @@ nav.side::-webkit-scrollbar{display:none}
  body{max-width:1120px}
  #shell{gap:16px;padding:16px 16px 0}
  .open #sidew{width:250px}
- .open nav.side{width:250px;top:12px;max-height:calc(100vh - 24px)}
+ .open nav.side{width:250px;top:12px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
  .open .ni{padding:0 12px;height:46px}
  .open .ni .nm{font-size:15px;white-space:nowrap}
  .open .ni em{display:block}
@@ -1184,4 +1184,4 @@ render();
 (function(){const k=location.hash.match(/cat=(\d+)/);if(k){cat=+k[1];render()}const m=location.hash.match(/c=(\d+)(?:&v=(.*))?/);if(m){open_(+m[1]);if(m[2]){m[2].split(',').forEach((x,i)=>{const inp=C[cur].inputs[i];const e=document.getElementById('i_'+inp.id);if(e)e.value=decodeURIComponent(x)});calc()}}})();
 </script>
 </body>
-    </html>
+         </html>
